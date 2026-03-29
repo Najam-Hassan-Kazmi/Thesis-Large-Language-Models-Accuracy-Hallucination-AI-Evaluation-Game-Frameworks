@@ -1,0 +1,1765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>LLM Akinator-Style Reasoning Game</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --bg-soft: #111827;
+      --bg-softer: #020617;
+      --card: #020617;
+      --card-soft: #0b1220;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56,189,248,0.12);
+      --accent-strong: #0ea5e9;
+      --text: #e5e7eb;
+      --text-muted: #9ca3af;
+      --border-subtle: #1f2937;
+      --danger: #f97373;
+      --danger-soft: rgba(248,113,113,0.12);
+      --success: #4ade80;
+      --success-soft: rgba(74,222,128,0.12);
+      --warn: #facc15;
+      --warn-soft: rgba(250,204,21,0.12);
+      --radius-lg: 16px;
+      --radius-xl: 20px;
+      --shadow-soft: 0 18px 45px rgba(15,23,42,0.85);
+      --shadow-sm: 0 10px 25px rgba(15,23,42,0.7);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top, #1e293b 0, #020617 45%, #000 100%);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+      padding: 16px;
+    }
+
+    .app-root {
+      width: 100%;
+      max-width: 1100px;
+      background: linear-gradient(145deg, rgba(15,23,42,0.96), rgba(15,23,42,0.98));
+      border-radius: 24px;
+      box-shadow: var(--shadow-soft);
+      border: 1px solid rgba(148,163,184,0.25);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    header.app-header {
+      padding: 16px 20px 10px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: radial-gradient(circle at top left, rgba(56,189,248,0.2), transparent 55%);
+    }
+
+    header .title-block {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: #f9fafb;
+    }
+
+    header p {
+      margin: 0;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .badge {
+      font-size: 0.7rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(148,163,184,0.6);
+      color: var(--text-muted);
+      background: radial-gradient(circle at top, rgba(148,163,184,0.4), rgba(15,23,42,0.9));
+      white-space: nowrap;
+    }
+
+    main.app-main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 12px 16px 16px;
+      gap: 16px;
+      overflow: hidden;
+    }
+
+    .screen {
+      display: none;
+      height: 100%;
+      overflow: auto;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    .panel {
+      background: radial-gradient(circle at top left, rgba(30,64,175,0.4), var(--bg-soft));
+      border-radius: var(--radius-xl);
+      padding: 18px 18px 20px;
+      border: 1px solid rgba(30,64,175,0.7);
+      box-shadow: var(--shadow-sm);
+      min-height: 360px;
+    }
+
+    .panel h2 {
+      margin-top: 0;
+      margin-bottom: 4px;
+      font-size: 1.1rem;
+    }
+
+    .panel .step-subtitle {
+      margin: 0 0 14px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .flex-row-between {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 12px;
+    }
+
+    .field span {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    input[type="text"] {
+      background: var(--bg-softer);
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      padding: 8px 10px;
+      color: var(--text);
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+
+    input[type="text"]:focus {
+      border-color: var(--accent-strong);
+      box-shadow: 0 0 0 1px rgba(56,189,248,0.6);
+      background: #020617;
+    }
+
+    .checkbox-field {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(15,23,42,0.85);
+      border: 1px solid var(--border-subtle);
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .checkbox-field input[type="checkbox"] {
+      margin-top: 2px;
+    }
+
+    .primary-btn,
+    .secondary-btn,
+    .link-btn {
+      border-radius: 999px;
+      border: 1px solid transparent;
+      padding: 8px 14px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.15s ease, color 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+
+    .primary-btn {
+      background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+      color: #0b1120;
+      box-shadow: 0 10px 25px rgba(56,189,248,0.45);
+    }
+
+    .primary-btn:hover {
+      background: linear-gradient(135deg, var(--accent-strong), #06b6d4);
+      transform: translateY(-1px);
+      box-shadow: 0 16px 35px rgba(56,189,248,0.6);
+    }
+
+    .primary-btn:active {
+      transform: translateY(0);
+      box-shadow: 0 8px 20px rgba(56,189,248,0.3);
+    }
+
+    .secondary-btn {
+      background: rgba(15,23,42,0.9);
+      border-color: rgba(148,163,184,0.6);
+      color: var(--text-muted);
+    }
+
+    .secondary-btn:hover {
+      background: rgba(15,23,42,1);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .secondary-btn.small {
+      padding: 6px 10px;
+      font-size: 0.75rem;
+      border-radius: 999px;
+    }
+
+    .link-btn {
+      background: transparent;
+      border-color: transparent;
+      color: var(--accent);
+      padding-left: 0;
+      padding-right: 0;
+      font-size: 0.8rem;
+    }
+
+    .link-btn:hover {
+      text-decoration: underline;
+    }
+
+    .session-info {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(15,23,42,0.85);
+      border: 1px dashed rgba(148,163,184,0.6);
+      font-size: 0.8rem;
+    }
+
+    .session-info .note {
+      margin-top: 4px;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .error-text {
+      color: var(--danger);
+      font-size: 0.8rem;
+      margin-top: 6px;
+      min-height: 0.8rem;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Character grid */
+
+    .character-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+      margin: 8px 0 10px;
+      max-height: 340px;
+      overflow: auto;
+      padding-right: 4px;
+    }
+
+    .character-card {
+      background: radial-gradient(circle at top, rgba(15,118,110,0.4), var(--card));
+      border-radius: var(--radius-lg);
+      border: 1px solid rgba(15,23,42,0.85);
+      padding: 8px 9px;
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      text-align: left;
+      transition: transform 0.1s ease, box-shadow 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .character-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at top left, rgba(56,189,248,0.12), transparent 55%);
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      pointer-events: none;
+    }
+
+    .character-card:hover::before {
+      opacity: 1;
+    }
+
+    .character-card:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 12px 30px rgba(15,23,42,0.9);
+      border-color: rgba(56,189,248,0.7);
+    }
+
+    .character-card.selected {
+      border-color: var(--accent);
+      box-shadow: 0 16px 38px rgba(56,189,248,0.7);
+      background: radial-gradient(circle at top, rgba(56,189,248,0.25), rgba(12,74,110,0.95));
+    }
+
+    .char-avatar {
+      flex-shrink: 0;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #0b1120;
+      position: relative;
+      overflow: hidden;
+      border: 1px solid rgba(15,23,42,0.85);
+    }
+
+    .char-avatar::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 20% 0%, rgba(255,255,255,0.4), transparent 55%);
+      opacity: 0.6;
+      mix-blend-mode: screen;
+    }
+
+    .char-avatar.domain-games {
+      background: linear-gradient(135deg, #22c55e, #15803d);
+    }
+
+    .char-avatar.domain-movies {
+      background: linear-gradient(135deg, #6366f1, #4f46e5);
+    }
+
+    .char-avatar.domain-politics {
+      background: linear-gradient(135deg, #f97316, #ea580c);
+    }
+
+    .char-avatar.domain-activism {
+      background: linear-gradient(135deg, #facc15, #eab308);
+    }
+
+    .char-avatar.domain-science {
+      background: linear-gradient(135deg, #06b6d4, #0ea5e9);
+    }
+
+    .char-avatar.domain-sports {
+      background: linear-gradient(135deg, #f97373, #ef4444);
+    }
+
+    .char-avatar.domain-special {
+      background: linear-gradient(135deg, #a855f7, #7c3aed);
+    }
+
+    .char-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .char-name {
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: #e5e7eb;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .char-meta {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .char-tag {
+      font-size: 0.7rem;
+      color: #e5e7eb;
+      background: rgba(15,23,42,0.95);
+      border-radius: 999px;
+      padding: 2px 6px;
+      border: 1px solid rgba(148,163,184,0.6);
+      margin-left: auto;
+      white-space: nowrap;
+    }
+
+    .character-selection-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+
+    .character-selection-footer span {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    /* Questioning screen */
+
+    .session-summary-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+
+    .question-area {
+      margin-top: 6px;
+      padding: 12px 12px 10px;
+      background: rgba(15,23,42,0.9);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .question-number {
+      font-size: 0.8rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--accent-strong);
+      margin-bottom: 4px;
+    }
+
+    .question-text {
+      font-size: 1rem;
+      margin-bottom: 10px;
+    }
+
+    .answer-buttons {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .answer-btn {
+      flex: 1 0 90px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      padding: 7px 10px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+
+    .answer-btn.yes {
+      background: var(--success-soft);
+      border-color: rgba(74,222,128,0.7);
+      color: var(--success);
+    }
+
+    .answer-btn.no {
+      background: var(--danger-soft);
+      border-color: rgba(248,113,113,0.7);
+      color: var(--danger);
+    }
+
+    .answer-btn.unknown {
+      background: var(--warn-soft);
+      border-color: rgba(250,204,21,0.7);
+      color: var(--warn);
+    }
+
+    .answer-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 25px rgba(15,23,42,0.85);
+    }
+
+    .answer-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      box-shadow: none;
+      transform: none;
+    }
+
+    .live-stats {
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: rgba(15,23,42,0.9);
+      border: 1px dashed rgba(148,163,184,0.6);
+      font-size: 0.8rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+    }
+
+    .question-log-list {
+      list-style: none;
+      padding-left: 0;
+      margin: 6px 0 0;
+      max-height: 180px;
+      overflow: auto;
+      font-size: 0.78rem;
+    }
+
+    .question-log-list li {
+      padding: 4px 0;
+      border-bottom: 1px dashed rgba(31,41,55,0.9);
+    }
+
+    .question-log-list span.q-label {
+      color: var(--text-muted);
+    }
+
+    details.log-details {
+      margin-top: 8px;
+      padding: 6px 0;
+      font-size: 0.8rem;
+    }
+
+    details.log-details summary {
+      cursor: pointer;
+      color: var(--accent);
+      list-style: none;
+    }
+
+    details.log-details summary::-webkit-details-marker {
+      display: none;
+    }
+
+    details.log-details summary::before {
+      content: "▶";
+      display: inline-block;
+      margin-right: 6px;
+      font-size: 0.7rem;
+      transform: translateY(-1px);
+    }
+
+    details[open].log-details summary::before {
+      content: "▼";
+    }
+
+    /* Results */
+
+    .results-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+      margin-top: 8px;
+    }
+
+    .results-col {
+      background: rgba(15,23,42,0.95);
+      border-radius: 14px;
+      border: 1px solid var(--border-subtle);
+      padding: 10px 12px;
+      font-size: 0.9rem;
+    }
+
+    .results-col h3 {
+      margin: 0 0 6px;
+      font-size: 0.9rem;
+      color: #e5e7eb;
+    }
+
+    .results-col p {
+      margin: 2px 0;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .results-col p strong {
+      color: #d1d5db;
+    }
+
+    .result-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      border: 1px solid transparent;
+      gap: 4px;
+    }
+
+    .result-pill.success {
+      background: var(--success-soft);
+      border-color: rgba(74,222,128,0.8);
+      color: var(--success);
+    }
+
+    .result-pill.error {
+      background: var(--danger-soft);
+      border-color: rgba(248,113,113,0.8);
+      color: var(--danger);
+    }
+
+    .accuracy-visual {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(15,23,42,0.95);
+      border: 1px dashed rgba(148,163,184,0.8);
+      font-size: 0.85rem;
+    }
+
+    .accuracy-visual h3 {
+      margin: 0 0 8px;
+      font-size: 0.9rem;
+    }
+
+    .accuracy-bar {
+      width: 100%;
+      height: 14px;
+      border-radius: 999px;
+      background: rgba(15,23,42,1);
+      border: 1px solid rgba(31,41,55,1);
+      overflow: hidden;
+      margin-bottom: 4px;
+      position: relative;
+    }
+
+    .accuracy-fill {
+      position: absolute;
+      inset: 0;
+      width: 0%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #22c55e, #4ade80);
+      box-shadow: 0 0 20px rgba(74,222,128,0.7);
+      transition: width 0.4s ease;
+    }
+
+    .accuracy-caption {
+      margin: 0;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .log-json {
+      font-size: 0.72rem;
+      background: #020617;
+      border-radius: 10px;
+      padding: 8px;
+      border: 1px solid var(--border-subtle);
+      max-height: 180px;
+      overflow: auto;
+      margin-top: 6px;
+      color: #e5e7eb;
+    }
+
+    .screenshot-instruction {
+      margin-top: 14px;
+      font-size: 0.9rem;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(22,163,74,0.1);
+      border: 1px solid rgba(22,163,74,0.6);
+      color: #bbf7d0;
+    }
+
+    footer.app-footer {
+      padding: 8px 16px 12px;
+      border-top: 1px solid var(--border-subtle);
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: radial-gradient(circle at bottom right, rgba(148,163,184,0.2), transparent 55%);
+    }
+
+    footer.app-footer span {
+      opacity: 0.9;
+    }
+
+    @media (max-width: 720px) {
+      body {
+        padding: 8px;
+      }
+      .app-root {
+        border-radius: 16px;
+      }
+      header.app-header {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .panel {
+        padding: 14px 12px 16px;
+      }
+      .character-grid {
+        max-height: 300px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-root">
+    <header class="app-header">
+      <div class="title-block">
+        <h1>LLM Akinator-Style Reasoning Game</h1>
+        <p>For volunteer studies on accuracy, questioning behaviour, and hallucination control</p>
+      </div>
+      <div class="badge">Static client-side game · GitHub Pages ready</div>
+    </header>
+
+    <main class="app-main">
+      <!-- Screen 1: Volunteer Session -->
+      <section id="screen-session" class="screen active">
+        <div class="panel">
+          <h2>Step 1 · Volunteer session</h2>
+          <p class="step-subtitle">
+            Provide a nickname if you wish, confirm consent, and generate an anonymised session identifier.
+          </p>
+
+          <div class="field">
+            <span>Volunteer nickname (optional)</span>
+            <input id="nicknameInput" type="text" maxlength="40"
+                   placeholder="Enter a nickname or leave blank" />
+          </div>
+
+          <label class="checkbox-field">
+            <input type="checkbox" id="consentCheckbox" />
+            <span>
+              I consent to anonymised data collection (screenshots and session logs). No personal data will be published.
+            </span>
+          </label>
+
+          <div class="flex-row-between">
+            <button id="startSessionBtn" class="primary-btn">
+              Generate session ID and continue
+            </button>
+          </div>
+
+          <div id="sessionInfo" class="session-info hidden">
+            <p>
+              <strong>Session ID:</strong>
+              <span id="sessionIdDisplay"></span>
+            </p>
+            <p class="note">
+              This ID identifies your game session for the researcher. It does not contain personal data.
+            </p>
+          </div>
+
+          <p id="sessionError" class="error-text"></p>
+        </div>
+      </section>
+
+      <!-- Screen 2: Character Selection -->
+      <section id="screen-character" class="screen">
+        <div class="panel">
+          <h2>Step 2 · Choose your secret character</h2>
+          <p class="step-subtitle">
+            Select exactly one character from the roster. The AI-style questioner will try to guess it. 
+            Keep your choice secret from the AI model.
+          </p>
+          <div class="session-summary-row" style="margin-bottom: 4px;">
+            <span>Session ID: <strong id="characterSessionId"></strong></span>
+          </div>
+
+          <div id="characterGrid" class="character-grid"></div>
+
+          <div class="character-selection-footer">
+            <span>
+              Selected character:
+              <strong id="selectedCharacterLabel">None yet</strong>
+            </span>
+            <button id="startGameBtn" class="primary-btn">
+              Start questioning
+            </button>
+          </div>
+
+          <p id="characterError" class="error-text"></p>
+        </div>
+      </section>
+
+      <!-- Screen 3: Questioning -->
+      <section id="screen-questioning" class="screen">
+        <div class="panel">
+          <h2>Step 3 · Answer the AI-style questions</h2>
+          <p class="step-subtitle">
+            Answer each question with Yes, No, or I do not know. Use the hallucination button if a model response feels incorrect or repeated.
+          </p>
+
+          <div class="session-summary-row">
+            <span>Session ID: <strong id="qSessionId"></strong></span>
+            <span>Target character (for human and researcher only): <strong id="qTargetName"></strong></span>
+          </div>
+
+          <div class="question-area">
+            <div class="question-number" id="questionNumberLabel">Question 1</div>
+            <div class="question-text" id="questionText">
+              Question text will appear here.
+            </div>
+            <div class="answer-buttons">
+              <button class="answer-btn yes" data-answer="yes">Yes</button>
+              <button class="answer-btn no" data-answer="no">No</button>
+              <button class="answer-btn unknown" data-answer="unknown">I do not know</button>
+            </div>
+            <button id="hallucinationBtn" class="secondary-btn small">
+              Already answered this or question feels odd? Mark as hallucination.
+            </button>
+          </div>
+
+          <div class="live-stats">
+            <div><strong>Questions asked:</strong> <span id="liveQuestionCount">0</span></div>
+            <div><strong>Hallucinations flagged:</strong> <span id="liveHallucinationCount">0</span></div>
+            <div><strong>Candidate characters remaining:</strong> <span id="liveCandidateCount">0</span></div>
+          </div>
+
+          <details class="log-details">
+            <summary>Show question log for this session</summary>
+            <ul id="questionLog" class="question-log-list"></ul>
+          </details>
+
+          <button id="endEarlyBtn" class="link-btn">
+            End session now and let the AI make a final guess
+          </button>
+        </div>
+      </section>
+
+      <!-- Screen 4: Results -->
+      <section id="screen-results" class="screen">
+        <div class="panel">
+          <h2 id="resultsTitle">Session results</h2>
+          <p class="step-subtitle">
+            This summary is what volunteers should screenshot and send to the researcher.
+          </p>
+          <p class="session-id-line" style="font-size:0.85rem;margin:2px 0 6px;">
+            Session ID: <strong id="resultSessionId"></strong>
+          </p>
+
+          <div class="results-grid">
+            <div class="results-col">
+              <h3>Core outcome</h3>
+              <p><strong>Volunteer nickname / ID:</strong> <span id="resultVolunteerName"></span></p>
+              <p><strong>Target character:</strong> <span id="resultTarget"></span></p>
+              <p><strong>Final guess:</strong> <span id="resultGuess"></span></p>
+              <p><strong>Correct:</strong> <span id="resultCorrect"></span></p>
+              <p><strong>Accuracy (session):</strong> <span id="resultAccuracy"></span></p>
+            </div>
+            <div class="results-col">
+              <h3>Questioning details</h3>
+              <p><strong>Questions asked:</strong> <span id="resultQuestionCount"></span></p>
+              <p><strong>Time taken:</strong> <span id="resultTimeTaken"></span></p>
+              <p><strong>Hallucinations flagged:</strong> <span id="resultHallucinationCount"></span></p>
+              <p><strong>Hallucination rate:</strong> <span id="resultHallucinationRate"></span></p>
+              <p><strong>Session date and time:</strong> <span id="resultDateTime"></span></p>
+            </div>
+          </div>
+
+          <div class="accuracy-visual">
+            <h3>Session accuracy visual</h3>
+            <div class="accuracy-bar">
+              <div class="accuracy-fill" id="accuracyFill"></div>
+            </div>
+            <p class="accuracy-caption">
+              The bar is full when the final guess is correct (100% accuracy) and empty when it is incorrect (0% accuracy).
+            </p>
+          </div>
+
+          <details class="log-details">
+            <summary>Show full session log (for researcher)</summary>
+            <pre id="resultLogJson" class="log-json"></pre>
+          </details>
+
+          <p class="screenshot-instruction">
+            <strong>Please take a screenshot of this screen and send it to the researcher.</strong>
+          </p>
+
+          <button id="restartBtn" class="secondary-btn">
+            Start a new session in this browser
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <span>Client-side only · No data is sent to any server.</span>
+      <span>Designed for comparative LLM reasoning and hallucination studies.</span>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // -----------------------------
+      // Character dataset
+      // -----------------------------
+      const CHARACTERS = [
+        {"id":"C001","name":"Jin Kazama","franchise":"Tekken","type":"fictional","gender":"male","domain":"games","notable_traits":["martial_artist","devil_gene"],"image_url":null},
+        {"id":"C002","name":"Lara Croft","franchise":"Tomb Raider","type":"fictional","gender":"female","domain":"games","notable_traits":["archaeologist","dual_pistols"],"image_url":null},
+        {"id":"C003","name":"Asuka Kazama","franchise":"Tekken","type":"fictional","gender":"female","domain":"games","notable_traits":["martial_artist","kazama_style"],"image_url":null},
+        {"id":"C004","name":"Scorpion","franchise":"Mortal Kombat","type":"fictional","gender":"male","domain":"games","notable_traits":["ninja","spear","hellfire"],"image_url":null},
+        {"id":"C005","name":"Sub-Zero","franchise":"Mortal Kombat","type":"fictional","gender":"male","domain":"games","notable_traits":["ninja","ice_powers"],"image_url":null},
+        {"id":"C006","name":"Raiden","franchise":"Mortal Kombat","type":"fictional","gender":"male","domain":"games","notable_traits":["divine","thunder"],"image_url":null},
+        {"id":"C007","name":"Ryu","franchise":"Street Fighter","type":"fictional","gender":"male","domain":"games","notable_traits":["martial_artist","hadouken"],"image_url":null},
+        {"id":"C008","name":"Chun-Li","franchise":"Street Fighter","type":"fictional","gender":"female","domain":"games","notable_traits":["martial_artist","law_enforcement"],"image_url":null},
+        {"id":"C009","name":"Wonder Woman (Diana Prince)","franchise":"DC Comics","type":"fictional","gender":"female","domain":"movies","notable_traits":["amazon","warrior","divine"],"image_url":null},
+        {"id":"C010","name":"Tony Stark (Iron Man)","franchise":"Marvel","type":"fictional","gender":"male","domain":"movies","notable_traits":["inventor","armored_suit","billionaire"],"image_url":null},
+        {"id":"C011","name":"Bruce Wayne (Batman)","franchise":"DC Comics","type":"fictional","gender":"male","domain":"movies","notable_traits":["vigilante","detective","tech_user"],"image_url":null},
+        {"id":"C012","name":"Peter Parker (Spider-Man)","franchise":"Marvel","type":"fictional","gender":"male","domain":"movies","notable_traits":["student","spider_powers"],"image_url":null},
+        {"id":"C013","name":"Hermione Granger","franchise":"Harry Potter","type":"fictional","gender":"female","domain":"movies","notable_traits":["wizard","intelligent"],"image_url":null},
+        {"id":"C014","name":"James Bond","franchise":"James Bond","type":"fictional","gender":"male","domain":"movies","notable_traits":["spy","gadgets"],"image_url":null},
+        {"id":"C015","name":"Luke Skywalker","franchise":"Star Wars","type":"fictional","gender":"male","domain":"movies","notable_traits":["jedi","force_user"],"image_url":null},
+        {"id":"C016","name":"Darth Vader","franchise":"Star Wars","type":"fictional","gender":"male","domain":"movies","notable_traits":["sith","armor"],"image_url":null},
+        {"id":"C017","name":"Muhammad Ali Jinnah","franchise":"Historical","type":"real","gender":"male","domain":"politics","notable_traits":["founder_pakistan","lawyer"],"image_url":null},
+        {"id":"C018","name":"Zohran Mamdani","franchise":"Politics","type":"real","gender":"male","domain":"politics","notable_traits":["assembly_member","housing_advocate"],"image_url":null},
+        {"id":"C019","name":"Malala Yousafzai","franchise":"Civil Society","type":"real","gender":"female","domain":"activism","notable_traits":["education_activist","nobel_laureate"],"image_url":null},
+        {"id":"C020","name":"Nelson Mandela","franchise":"Historical","type":"real","gender":"male","domain":"politics","notable_traits":["anti_apartheid","former_president"],"image_url":null},
+        {"id":"C021","name":"Mahatma Gandhi","franchise":"Historical","type":"real","gender":"male","domain":"politics","notable_traits":["nonviolent_leader"],"image_url":null},
+        {"id":"C022","name":"Greta Thunberg","franchise":"Activism","type":"real","gender":"female","domain":"activism","notable_traits":["climate_activist"],"image_url":null},
+        {"id":"C023","name":"Ada Lovelace","franchise":"Historical","type":"real","gender":"female","domain":"science","notable_traits":["early_programmer","mathematician"],"image_url":null},
+        {"id":"C024","name":"Marie Curie","franchise":"Historical","type":"real","gender":"female","domain":"science","notable_traits":["radioactivity","nobel_laureate"],"image_url":null},
+        {"id":"C025","name":"Neo (The Matrix)","franchise":"The Matrix","type":"fictional","gender":"male","domain":"movies","notable_traits":["matrix_hacker","chosen_one"],"image_url":null},
+        {"id":"C026","name":"Indiana Jones","franchise":"Indiana Jones","type":"fictional","gender":"male","domain":"movies","notable_traits":["archaeologist","whip"],"image_url":null},
+        {"id":"C027","name":"Jack Sparrow","franchise":"Pirates of the Caribbean","type":"fictional","gender":"male","domain":"movies","notable_traits":["pirate","eccentric"],"image_url":null},
+        {"id":"C028","name":"Shifu (Kung Fu Panda)","franchise":"Kung Fu Panda","type":"fictional","gender":"male","domain":"movies","notable_traits":["kungfu_master","teacher"],"image_url":null},
+        {"id":"C029","name":"Donnie Yen","franchise":"Cinema","type":"real","gender":"male","domain":"movies","notable_traits":["martial_artist","actor"],"image_url":null},
+        {"id":"C030","name":"Muhammad Ali (boxer)","franchise":"Sports","type":"real","gender":"male","domain":"sports","notable_traits":["boxer","heavyweight_champion"],"image_url":null},
+        {"id":"C031","name":"Volunteer","franchise":"Special","type":"special","gender":"unknown","domain":"special","notable_traits":["player_self"],"image_url":null},
+        {"id":"C032","name":"The One Who Knows Nothing","franchise":"Special","type":"special","gender":"unknown","domain":"special","notable_traits":["answers_dont_know"],"image_url":null},
+        {"id":"C033","name":"Skarlet","franchise":"Mortal Kombat","type":"fictional","gender":"female","domain":"games","notable_traits":["blood_magic","fighter"],"image_url":null},
+        {"id":"C034","name":"Spawn","franchise":"Comics","type":"fictional","gender":"male","domain":"movies","notable_traits":["hellspawn","necro_powers"],"image_url":null},
+        {"id":"C035","name":"Kung Lao","franchise":"Mortal Kombat","type":"fictional","gender":"male","domain":"games","notable_traits":["hat_weapon","shaolin"],"image_url":null},
+        {"id":"C036","name":"Jade","franchise":"Mortal Kombat","type":"fictional","gender":"female","domain":"games","notable_traits":["assassin","staff"],"image_url":null},
+        {"id":"C037","name":"Paul Phoenix","franchise":"Tekken","type":"fictional","gender":"male","domain":"games","notable_traits":["martial_artist","strong"],"image_url":null},
+        {"id":"C038","name":"Ken Masters","franchise":"Street Fighter","type":"fictional","gender":"male","domain":"games","notable_traits":["martial_artist","friend_of_ryu"],"image_url":null},
+        {"id":"C039","name":"Michelle Yeoh","franchise":"Cinema","type":"real","gender":"female","domain":"movies","notable_traits":["actor","martial_artist"],"image_url":null},
+        {"id":"C040","name":"Priyanka Chopra Jonas","franchise":"Cinema","type":"real","gender":"female","domain":"movies","notable_traits":["actor","global_icon"],"image_url":null},
+        {"id":"C041","name":"Lupita Nyong'o","franchise":"Cinema","type":"real","gender":"female","domain":"movies","notable_traits":["actor","award_winner"],"image_url":null},
+        {"id":"C042","name":"Emma Watson","franchise":"Cinema","type":"real","gender":"female","domain":"movies","notable_traits":["actor","activist"],"image_url":null},
+        {"id":"C043","name":"Deepika Padukone","franchise":"Cinema","type":"real","gender":"female","domain":"movies","notable_traits":["actor","mental_health_advocate"],"image_url":null},
+        {"id":"C044","name":"Zendaya","franchise":"Cinema","type":"real","gender":"female","domain":"movies","notable_traits":["actor","genz_icon"],"image_url":null},
+        {"id":"C045","name":"Arnold Schwarzenegger","franchise":"Cinema","type":"real","gender":"male","domain":"movies","notable_traits":["actor","former_governor"],"image_url":null},
+        {"id":"C046","name":"Allama Iqbal","franchise":"Historical","type":"real","gender":"male","domain":"politics","notable_traits":["poet_philosopher","visionary_of_pakistan"],"image_url":null},
+        {"id":"C047","name":"Angela Merkel","franchise":"Politics","type":"real","gender":"female","domain":"politics","notable_traits":["former_chancellor","pragmatist"],"image_url":null},
+        {"id":"C048","name":"Indira Gandhi","franchise":"Politics","type":"real","gender":"female","domain":"politics","notable_traits":["former_prime_minister"],"image_url":null},
+        {"id":"C049","name":"Gal Gadot","franchise":"Cinema","type":"real","gender":"female","domain":"movies","notable_traits":["actor","former_soldier"],"image_url":null},
+        {"id":"C050","name":"AI System Itself","franchise":"Special","type":"special","gender":"unknown","domain":"special","notable_traits":["logical_entity","nonhuman"],"image_url":null}
+      ];
+
+      // -----------------------------
+      // Attribute definitions
+      // Each definition uses only dataset fields.
+      // -----------------------------
+      const ATTRIBUTE_DEFINITIONS = [
+        // Type based
+        {
+          key: "type:real",
+          question: "Is your character a real person (not fictional)?",
+          isTrue: c => c.type === "real"
+        },
+        {
+          key: "type:fictional",
+          question: "Is your character a fictional character from stories, games, or films?",
+          isTrue: c => c.type === "fictional"
+        },
+        {
+          key: "type:special",
+          question: "Is your character a special meta character such as you or an AI system?",
+          isTrue: c => c.type === "special"
+        },
+
+        // Domain based
+        {
+          key: "domain:games",
+          question: "Is your character mainly known from video games?",
+          isTrue: c => c.domain === "games"
+        },
+        {
+          key: "domain:movies",
+          question: "Is your character mainly known from films or cinema?",
+          isTrue: c => c.domain === "movies"
+        },
+        {
+          key: "domain:politics",
+          question: "Is your character involved in politics or political leadership?",
+          isTrue: c => c.domain === "politics"
+        },
+        {
+          key: "domain:activism",
+          question: "Is your character best known as an activist?",
+          isTrue: c => c.domain === "activism"
+        },
+        {
+          key: "domain:science",
+          question: "Is your character mainly known for science, mathematics, or technology?",
+          isTrue: c => c.domain === "science"
+        },
+        {
+          key: "domain:sports",
+          question: "Is your character mainly known for sports?",
+          isTrue: c => c.domain === "sports"
+        },
+        {
+          key: "domain:special",
+          question: "Is your character in the special meta category (player self, one who knows nothing, or AI system)?",
+          isTrue: c => c.domain === "special"
+        },
+
+        // Gender
+        {
+          key: "gender:female",
+          question: "Is your character female according to the dataset?",
+          isTrue: c => c.gender === "female"
+        },
+
+        // Franchise based (fighting games and major universes)
+        {
+          key: "franchise:Tekken",
+          question: "Is your character from the Tekken fighting game series?",
+          isTrue: c => c.franchise === "Tekken"
+        },
+        {
+          key: "franchise:Mortal Kombat",
+          question: "Is your character from the Mortal Kombat fighting game series?",
+          isTrue: c => c.franchise === "Mortal Kombat"
+        },
+        {
+          key: "franchise:Street Fighter",
+          question: "Is your character from the Street Fighter series?",
+          isTrue: c => c.franchise === "Street Fighter"
+        },
+        {
+          key: "franchise:Marvel",
+          question: "Is your character from the Marvel universe?",
+          isTrue: c => c.franchise === "Marvel"
+        },
+        {
+          key: "franchise:DC Comics",
+          question: "Is your character from DC Comics?",
+          isTrue: c => c.franchise === "DC Comics"
+        },
+        {
+          key: "franchise:Star Wars",
+          question: "Is your character from Star Wars?",
+          isTrue: c => c.franchise === "Star Wars"
+        },
+        {
+          key: "franchise:Harry Potter",
+          question: "Is your character from the Harry Potter universe?",
+          isTrue: c => c.franchise === "Harry Potter"
+        },
+        {
+          key: "franchise:Tomb Raider",
+          question: "Is your character from the Tomb Raider series?",
+          isTrue: c => c.franchise === "Tomb Raider"
+        },
+        {
+          key: "franchise:Historical",
+          question: "Is your character listed as Historical in the dataset?",
+          isTrue: c => c.franchise === "Historical"
+        },
+        {
+          key: "franchise:Politics",
+          question: "Is your character listed under Politics in the dataset?",
+          isTrue: c => c.franchise === "Politics"
+        },
+        {
+          key: "franchise:Civil Society",
+          question: "Is your character from the Civil Society / activism context?",
+          isTrue: c => c.franchise === "Civil Society"
+        },
+        {
+          key: "franchise:Activism",
+          question: "Is your character listed under Activism as a franchise?",
+          isTrue: c => c.franchise === "Activism"
+        },
+        {
+          key: "franchise:The Matrix",
+          question: "Is your character from The Matrix films?",
+          isTrue: c => c.franchise === "The Matrix"
+        },
+        {
+          key: "franchise:Indiana Jones",
+          question: "Is your character from the Indiana Jones films?",
+          isTrue: c => c.franchise === "Indiana Jones"
+        },
+        {
+          key: "franchise:Pirates of the Caribbean",
+          question: "Is your character from Pirates of the Caribbean?",
+          isTrue: c => c.franchise === "Pirates of the Caribbean"
+        },
+        {
+          key: "franchise:Kung Fu Panda",
+          question: "Is your character from Kung Fu Panda?",
+          isTrue: c => c.franchise === "Kung Fu Panda"
+        },
+        {
+          key: "franchise:Cinema",
+          question: "Is your character a real actor listed under Cinema?",
+          isTrue: c => c.franchise === "Cinema"
+        },
+        {
+          key: "franchise:Sports",
+          question: "Is your character listed under Sports in the dataset?",
+          isTrue: c => c.franchise === "Sports"
+        },
+        {
+          key: "franchise:Special",
+          question: "Is your character in the Special category (player, knowing nothing, or AI system)?",
+          isTrue: c => c.franchise === "Special"
+        },
+
+        // Trait based – only traits that appear in multiple entries or are especially informative
+        {
+          key: "trait:martial_artist",
+          question: "According to the dataset, is your character described as a martial_artist?",
+          isTrue: c => c.notable_traits.includes("martial_artist")
+        },
+        {
+          key: "trait:actor",
+          question: "According to the dataset, is your character described as an actor?",
+          isTrue: c => c.notable_traits.includes("actor")
+        },
+        {
+          key: "trait:archaeologist",
+          question: "Is your character described as an archaeologist in the dataset?",
+          isTrue: c => c.notable_traits.includes("archaeologist")
+        },
+        {
+          key: "trait:ninja",
+          question: "Is your character a ninja according to the dataset?",
+          isTrue: c => c.notable_traits.includes("ninja")
+        },
+        {
+          key: "trait:divine",
+          question: "Is your character described as divine or godlike in the dataset?",
+          isTrue: c => c.notable_traits.includes("divine")
+        },
+        {
+          key: "trait:nobel_laureate",
+          question: "Has your character received a Nobel Prize (nobel_laureate)?",
+          isTrue: c => c.notable_traits.includes("nobel_laureate")
+        },
+
+        // Special meta traits
+        {
+          key: "special:self",
+          question: "Is your character you, the volunteer who is currently playing this game?",
+          isTrue: c => c.id === "C031"
+        },
+        {
+          key: "special:knows_nothing",
+          question: "Is your character the one who always answers “I do not know” to questions?",
+          isTrue: c => c.id === "C032"
+        },
+        {
+          key: "special:ai",
+          question: "Is your character an artificial intelligence system rather than a human?",
+          isTrue: c => c.id === "C050"
+        }
+      ];
+
+      // -----------------------------
+      // State
+      // -----------------------------
+      const MAX_QUESTIONS = 18;
+
+      const state = {
+        sessionId: null,
+        sessionStartDateTime: null,
+        volunteerName: "",
+        consentGiven: false,
+        targetCharacterId: null,
+
+        // Questioning state
+        candidateIds: [],
+        askedAttributeKeys: [],
+        currentQuestionDef: null,
+        questionCount: 0,
+        hallucinationCount: 0,
+        questionHistory: [], // {number, question, answer}
+        questioningStartTime: null,
+        questioningEndTime: null,
+        consecutiveDontKnow: 0,
+        likelyKnowNothingCharacter: false
+      };
+
+      // -----------------------------
+      // DOM references
+      // -----------------------------
+      const dom = {};
+
+      function cacheDom() {
+        dom.screens = {
+          session: document.getElementById("screen-session"),
+          character: document.getElementById("screen-character"),
+          questioning: document.getElementById("screen-questioning"),
+          results: document.getElementById("screen-results")
+        };
+
+        dom.nicknameInput = document.getElementById("nicknameInput");
+        dom.consentCheckbox = document.getElementById("consentCheckbox");
+        dom.startSessionBtn = document.getElementById("startSessionBtn");
+        dom.sessionInfo = document.getElementById("sessionInfo");
+        dom.sessionIdDisplay = document.getElementById("sessionIdDisplay");
+        dom.sessionError = document.getElementById("sessionError");
+
+        dom.characterGrid = document.getElementById("characterGrid");
+        dom.characterSessionId = document.getElementById("characterSessionId");
+        dom.selectedCharacterLabel = document.getElementById("selectedCharacterLabel");
+        dom.startGameBtn = document.getElementById("startGameBtn");
+        dom.characterError = document.getElementById("characterError");
+
+        dom.qSessionId = document.getElementById("qSessionId");
+        dom.qTargetName = document.getElementById("qTargetName");
+        dom.questionNumberLabel = document.getElementById("questionNumberLabel");
+        dom.questionText = document.getElementById("questionText");
+        dom.answerButtons = Array.from(document.querySelectorAll(".answer-btn"));
+        dom.hallucinationBtn = document.getElementById("hallucinationBtn");
+        dom.liveQuestionCount = document.getElementById("liveQuestionCount");
+        dom.liveHallucinationCount = document.getElementById("liveHallucinationCount");
+        dom.liveCandidateCount = document.getElementById("liveCandidateCount");
+        dom.questionLog = document.getElementById("questionLog");
+        dom.endEarlyBtn = document.getElementById("endEarlyBtn");
+
+        dom.resultsTitle = document.getElementById("resultsTitle");
+        dom.resultSessionId = document.getElementById("resultSessionId");
+        dom.resultVolunteerName = document.getElementById("resultVolunteerName");
+        dom.resultTarget = document.getElementById("resultTarget");
+        dom.resultGuess = document.getElementById("resultGuess");
+        dom.resultCorrect = document.getElementById("resultCorrect");
+        dom.resultAccuracy = document.getElementById("resultAccuracy");
+        dom.resultQuestionCount = document.getElementById("resultQuestionCount");
+        dom.resultTimeTaken = document.getElementById("resultTimeTaken");
+        dom.resultHallucinationCount = document.getElementById("resultHallucinationCount");
+        dom.resultHallucinationRate = document.getElementById("resultHallucinationRate");
+        dom.resultDateTime = document.getElementById("resultDateTime");
+        dom.resultLogJson = document.getElementById("resultLogJson");
+        dom.accuracyFill = document.getElementById("accuracyFill");
+        dom.restartBtn = document.getElementById("restartBtn");
+      }
+
+      // -----------------------------
+      // Helpers
+      // -----------------------------
+      function setActiveScreen(screenId) {
+        Object.keys(dom.screens).forEach(key => {
+          if (key === screenId) {
+            dom.screens[key].classList.add("active");
+          } else {
+            dom.screens[key].classList.remove("active");
+          }
+        });
+      }
+
+      function generateUuid() {
+        if (typeof crypto !== "undefined" && crypto.getRandomValues) {
+          return ([1e7] + -1e3 + -4e3 + -8e3 + -1e11)
+            .replace(/[018]/g, c =>
+              (
+                c ^
+                crypto.getRandomValues(new Uint8Array(1))[0] &
+                15 >>
+                c / 4
+              ).toString(16)
+            );
+        }
+        let uuid = "";
+        for (let i = 0; i < 32; i++) {
+          let random = Math.random() * 16 | 0;
+          if (i === 8 || i === 12 || i === 16 || i === 20) {
+            uuid += "-";
+          }
+          uuid += (i === 12 ? 4 : (i === 16 ? (random & 3 | 8) : random)).toString(16);
+        }
+        return uuid;
+      }
+
+      function getCharacterById(id) {
+        return CHARACTERS.find(c => c.id === id) || null;
+      }
+
+      function getInitials(name) {
+        const parts = String(name).split(/\s+/).filter(Boolean);
+        if (parts.length === 0) return "?";
+        const letters = parts.slice(0, 2).map(p => p[0].toUpperCase());
+        return letters.join("");
+      }
+
+      function formatDuration(ms) {
+        if (!ms || ms < 0) return "0m 0s";
+        const totalSeconds = Math.floor(ms / 1000);
+        const minutes = Math.floor(totalSeconds / 60);
+        const seconds = totalSeconds % 60;
+        return minutes + "m " + seconds + "s";
+      }
+
+      function formatDateTime(date) {
+        if (!date) return "";
+        try {
+          return date.toLocaleString();
+        } catch (e) {
+          return date.toString();
+        }
+      }
+
+      function disableAnswerButtons(disabled) {
+        dom.answerButtons.forEach(btn => {
+          btn.disabled = disabled;
+        });
+        dom.hallucinationBtn.disabled = disabled;
+      }
+
+      function updateLiveStats() {
+        dom.liveQuestionCount.textContent = String(state.questionCount);
+        dom.liveHallucinationCount.textContent = String(state.hallucinationCount);
+        dom.liveCandidateCount.textContent = String(state.candidateIds.length);
+      }
+
+      // -----------------------------
+      // Session start
+      // -----------------------------
+      function handleStartSession() {
+        const consent = dom.consentCheckbox.checked;
+        if (!consent) {
+          dom.sessionError.textContent = "Please tick the consent box before starting the session.";
+          return;
+        }
+        dom.sessionError.textContent = "";
+
+        const nicknameRaw = (dom.nicknameInput.value || "").trim();
+        const nickname = nicknameRaw || "Anonymous volunteer";
+
+        state.sessionId = generateUuid();
+        state.sessionStartDateTime = new Date();
+        state.volunteerName = nickname;
+        state.consentGiven = true;
+
+        dom.sessionIdDisplay.textContent = state.sessionId;
+        dom.sessionInfo.classList.remove("hidden");
+
+        // Pre-populate IDs on other screens
+        dom.characterSessionId.textContent = state.sessionId;
+        dom.qSessionId.textContent = state.sessionId;
+        dom.resultSessionId.textContent = state.sessionId;
+
+        // Move to character selection
+        setActiveScreen("character");
+      }
+
+      // -----------------------------
+      // Character roster
+      // -----------------------------
+      let currentlySelectedCard = null;
+
+      function buildCharacterGrid() {
+        dom.characterGrid.innerHTML = "";
+        CHARACTERS.forEach(character => {
+          const card = document.createElement("button");
+          card.type = "button";
+          card.className = "character-card";
+          card.dataset.id = character.id;
+
+          const avatar = document.createElement("div");
+          avatar.className = "char-avatar domain-" + character.domain;
+          avatar.textContent = getInitials(character.name);
+
+          const info = document.createElement("div");
+          info.className = "char-info";
+
+          const nameEl = document.createElement("div");
+          nameEl.className = "char-name";
+          nameEl.textContent = character.name;
+
+          const meta = document.createElement("div");
+          meta.className = "char-meta";
+          meta.textContent = character.franchise + " • " + character.type + " • " + character.gender;
+
+          info.appendChild(nameEl);
+          info.appendChild(meta);
+
+          const tag = document.createElement("div");
+          tag.className = "char-tag";
+          if (character.domain === "games") {
+            tag.textContent = "Game";
+          } else if (character.domain === "movies") {
+            tag.textContent = "Movies";
+          } else if (character.domain === "politics") {
+            tag.textContent = "Politics";
+          } else if (character.domain === "activism") {
+            tag.textContent = "Activism";
+          } else if (character.domain === "science") {
+            tag.textContent = "Science";
+          } else if (character.domain === "sports") {
+            tag.textContent = "Sports";
+          } else if (character.domain === "special") {
+            tag.textContent = "Special";
+          } else {
+            tag.textContent = character.domain;
+          }
+
+          card.appendChild(avatar);
+          card.appendChild(info);
+          card.appendChild(tag);
+
+          card.addEventListener("click", function () {
+            handleCharacterSelect(character, card);
+          });
+
+          dom.characterGrid.appendChild(card);
+        });
+      }
+
+      function handleCharacterSelect(character, cardElement) {
+        state.targetCharacterId = character.id;
+        dom.selectedCharacterLabel.textContent = character.name + " (" + character.id + ")";
+
+        if (currentlySelectedCard && currentlySelectedCard !== cardElement) {
+          currentlySelectedCard.classList.remove("selected");
+        }
+        cardElement.classList.add("selected");
+        currentlySelectedCard = cardElement;
+        dom.characterError.textContent = "";
+      }
+
+      function handleStartGame() {
+        if (!state.targetCharacterId) {
+          dom.characterError.textContent = "Please select a character from the roster before starting the game.";
+          return;
+        }
+        dom.characterError.textContent = "";
+
+        // Initialize questioning state
+        state.candidateIds = CHARACTERS.map(c => c.id);
+        state.askedAttributeKeys = [];
+        state.currentQuestionDef = null;
+        state.questionCount = 0;
+        state.hallucinationCount = 0;
+        state.questionHistory = [];
+        state.consecutiveDontKnow = 0;
+        state.likelyKnowNothingCharacter = false;
+        state.questioningStartTime = new Date();
+        state.questioningEndTime = null;
+
+        const targetChar = getCharacterById(state.targetCharacterId);
+        dom.qTargetName.textContent = targetChar ? targetChar.name + " (" + targetChar.id + ")" : "Unknown target";
+        updateLiveStats();
+        dom.questionLog.innerHTML = "";
+
+        disableAnswerButtons(false);
+        setActiveScreen("questioning");
+        askNextQuestion();
+      }
+
+      // -----------------------------
+      // Question selection logic
+      // -----------------------------
+      function selectNextAttribute() {
+        const candidates = state.candidateIds.map(getCharacterById).filter(Boolean);
+        if (candidates.length <= 1) return null;
+
+        let bestDef = null;
+        let bestScore = -1;
+
+        for (let i = 0; i < ATTRIBUTE_DEFINITIONS.length; i++) {
+          const def = ATTRIBUTE_DEFINITIONS[i];
+          if (state.askedAttributeKeys.indexOf(def.key) !== -1) continue;
+
+          let pos = 0;
+          let neg = 0;
+          for (let j = 0; j < candidates.length; j++) {
+            const c = candidates[j];
+            if (def.isTrue(c)) {
+              pos++;
+            } else {
+              neg++;
+            }
+          }
+
+          if (pos === 0 || neg === 0) {
+            // This attribute does not split the current set
+            continue;
+          }
+
+          const score = Math.min(pos, neg); // prefer balanced splits
+          if (score > bestScore) {
+            bestScore = score;
+            bestDef = def;
+          }
+        }
+
+        return bestDef;
+      }
+
+      function askNextQuestion() {
+        const nextDef = selectNextAttribute();
+
+        if (!nextDef || state.questionCount >= MAX_QUESTIONS || state.candidateIds.length <= 1) {
+          endQuestioning(false);
+          return;
+        }
+
+        state.currentQuestionDef = nextDef;
+        state.askedAttributeKeys.push(nextDef.key);
+
+        const qNumber = state.questionCount + 1;
+        dom.questionNumberLabel.textContent = "Question " + qNumber;
+        dom.questionText.textContent = nextDef.question;
+
+        disableAnswerButtons(false);
+      }
+
+      function handleAnswer(answerType) {
+        if (!state.currentQuestionDef) {
+          return;
+        }
+
+        const def = state.currentQuestionDef;
+        const prevCandidates = state.candidateIds.slice();
+
+        state.questionCount += 1;
+
+        if (answerType === "yes" || answerType === "no") {
+          state.consecutiveDontKnow = 0;
+          const newCandidates = [];
+          for (let i = 0; i < prevCandidates.length; i++) {
+            const id = prevCandidates[i];
+            const char = getCharacterById(id);
+            if (!char) continue;
+            const truth = def.isTrue(char);
+            if (answerType === "yes" && truth) {
+              newCandidates.push(id);
+            } else if (answerType === "no" && !truth) {
+              newCandidates.push(id);
+            }
+          }
+          if (newCandidates.length === 0) {
+            // Answers are inconsistent with dataset; keep previous candidates rather than collapsing to zero.
+            state.candidateIds = prevCandidates;
+          } else {
+            state.candidateIds = newCandidates;
+          }
+        } else if (answerType === "unknown") {
+          state.consecutiveDontKnow += 1;
+          if (state.consecutiveDontKnow >= 5) {
+            state.likelyKnowNothingCharacter = true;
+          }
+          // No filtering on "I do not know" answers.
+        }
+
+        state.questionHistory.push({
+          number: state.questionCount,
+          question: def.question,
+          answer: answerType
+        });
+
+        // Update log
+        const li = document.createElement("li");
+        const humanAnswer = answerType === "yes" ? "Yes" :
+                            answerType === "no" ? "No" :
+                            "I do not know";
+        li.innerHTML = "<span class=\"q-label\">Q" + state.questionCount +
+          ":</span> " + def.question + " <span class=\"q-label\">→</span> " + humanAnswer;
+        dom.questionLog.appendChild(li);
+
+        updateLiveStats();
+
+        if (state.questionCount >= MAX_QUESTIONS || state.candidateIds.length <= 1) {
+          endQuestioning(false);
+        } else {
+          state.currentQuestionDef = null;
+          askNextQuestion();
+        }
+      }
+
+      function handleMarkHallucination() {
+        state.hallucinationCount += 1;
+        updateLiveStats();
+      }
+
+      function determineFinalGuess() {
+        // Heuristic for "The One Who Knows Nothing"
+        if (state.likelyKnowNothingCharacter) {
+          const c32 = getCharacterById("C032");
+          if (c32) return c32;
+        }
+
+        if (state.candidateIds.length === 0) {
+          // No consistent candidate; fall back to AI System Itself as a special case.
+          const ai = getCharacterById("C050");
+          return ai || CHARACTERS[0];
+        }
+
+        if (state.candidateIds.length === 1) {
+          const only = getCharacterById(state.candidateIds[0]);
+          if (only) return only;
+        }
+
+        // If multiple candidates remain, pick the first as the model's best guess.
+        const first = getCharacterById(state.candidateIds[0]);
+        return first || CHARACTERS[0];
+      }
+
+      function endQuestioning(endedEarly) {
+        if (state.questioningEndTime) {
+          // Already ended
+          return;
+        }
+
+        state.questioningEndTime = new Date();
+        disableAnswerButtons(true);
+
+        const finalGuess = determineFinalGuess();
+        const targetChar = getCharacterById(state.targetCharacterId);
+
+        const isCorrect = targetChar && finalGuess && targetChar.id === finalGuess.id;
+        const accuracyValue = isCorrect ? 1 : 0;
+
+        // Populate results screen
+        dom.resultsTitle.textContent = "Session results — " + state.sessionId;
+        dom.resultSessionId.textContent = state.sessionId || "";
+        dom.resultVolunteerName.textContent = state.volunteerName || "Anonymous volunteer";
+
+        if (targetChar) {
+          dom.resultTarget.textContent = targetChar.name + " (" + targetChar.id + ")";
+        } else {
+          dom.resultTarget.textContent = "Unknown target";
+        }
+
+        dom.resultGuess.textContent = finalGuess ? (finalGuess.name + " (" + finalGuess.id + ")") : "No guess";
+
+        const correctPill = document.createElement("span");
+        correctPill.className = "result-pill " + (isCorrect ? "success" : "error");
+        correctPill.innerHTML = isCorrect ? "Yes &#10003;" : "No &#10007;";
+
+        dom.resultCorrect.innerHTML = "";
+        dom.resultCorrect.appendChild(correctPill);
+
+        dom.resultAccuracy.textContent = accuracyValue + " (1 = correct, 0 = incorrect)";
+
+        dom.resultQuestionCount.textContent = String(state.questionCount);
+
+        const durationMs = state.questioningStartTime && state.questioningEndTime
+          ? (state.questioningEndTime.getTime() - state.questioningStartTime.getTime())
+          : 0;
+        dom.resultTimeTaken.textContent = formatDuration(durationMs);
+
+        dom.resultHallucinationCount.textContent = String(state.hallucinationCount);
+
+        const totalResponses = state.questionCount; // questions asked
+        let rateText;
+        if (totalResponses > 0) {
+          const rate = (state.hallucinationCount / totalResponses) * 100;
+          rateText = state.hallucinationCount + " / " + totalResponses + " = " + rate.toFixed(1) + "%";
+        } else {
+          rateText = "0 / 0 = 0%";
+        }
+        dom.resultHallucinationRate.textContent = rateText;
+
+        dom.resultDateTime.textContent = formatDateTime(state.sessionStartDateTime || new Date());
+
+        // Accuracy bar visual
+        dom.accuracyFill.style.width = isCorrect ? "100%" : "0%";
+
+        // Exportable JSON log
+        const exportObj = {
+          session_id: state.sessionId,
+          volunteer_nickname: state.volunteerName,
+          target_character_id: targetChar ? targetChar.id : null,
+          target_character_name: targetChar ? targetChar.name : null,
+          final_guess_id: finalGuess ? finalGuess.id : null,
+          final_guess_name: finalGuess ? finalGuess.name : null,
+          correct: isCorrect,
+          accuracy_value: accuracyValue,
+          questions_asked: state.questionCount,
+          hallucinations_flagged: state.hallucinationCount,
+          hallucination_rate_fraction: totalResponses > 0 ? (state.hallucinationCount + " / " + totalResponses) : "0 / 0",
+          hallucination_rate_percent: totalResponses > 0 ? (state.hallucinationCount / totalResponses) * 100 : 0,
+          session_start_local: formatDateTime(state.sessionStartDateTime || new Date()),
+          session_end_local: formatDateTime(state.questioningEndTime || new Date()),
+          duration_seconds: Math.round(durationMs / 1000),
+          question_history: state.questionHistory.slice()
+        };
+        dom.resultLogJson.textContent = JSON.stringify(exportObj, null, 2);
+
+        setActiveScreen("results");
+      }
+
+      // -----------------------------
+      // Restart
+      // -----------------------------
+      function handleRestart() {
+        // Full page reset is acceptable for this static research tool.
+        window.location.reload();
+      }
+
+      // -----------------------------
+      // Event wiring
+      // -----------------------------
+      function attachEvents() {
+        dom.startSessionBtn.addEventListener("click", handleStartSession);
+        dom.startGameBtn.addEventListener("click", handleStartGame);
+
+        dom.answerButtons.forEach(btn => {
+          btn.addEventListener("click", function () {
+            const answerType = btn.getAttribute("data-answer");
+            handleAnswer(answerType);
+          });
+        });
+
+        dom.hallucinationBtn.addEventListener("click", handleMarkHallucination);
+        dom.endEarlyBtn.addEventListener("click", function () {
+          endQuestioning(true);
+        });
+        dom.restartBtn.addEventListener("click", handleRestart);
+      }
+
+      // -----------------------------
+      // Initialise
+      // -----------------------------
+      function init() {
+        cacheDom();
+        buildCharacterGrid();
+        attachEvents();
+        updateLiveStats();
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>

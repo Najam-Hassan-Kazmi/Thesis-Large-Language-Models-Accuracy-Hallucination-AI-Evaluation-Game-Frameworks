@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LLM Reasoning Study: Character Guessing Game</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .character-card {
+            transition: all 0.2s;
+        }
+        .character-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+        .hidden-screen {
+            display: none;
+        }
+        /* Custom checkbox style for the hallucination flag */
+        .hallucination-check {
+            width: 1.25rem;
+            height: 1.25rem;
+            accent-color: #dc2626;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-blue-700 text-white p-4 shadow-md">
+        <div class="container mx-auto flex justify-between items-center">
+            <h1 class="text-xl font-bold">Reasoning & Hallucination Study</h1>
+            <div class="text-sm opacity-80">Model: Gemini 2.0 Flash</div>
+        </div>
+    </header>
+
+    <main class="container mx-auto flex-grow p-4 md:p-8 relative">
+        
+        <!-- SCREEN 1: Start -->
+        <div id="screen-1" class="max-w-lg mx-auto bg-white rounded-xl shadow-lg p-8 fade-in text-center mt-10">
+            <h2 class="text-3xl font-bold mb-4 text-gray-800">Character Guessing Game</h2>
+            <p class="text-gray-600 mb-8">
+                Think of a character from the list, and I will try to guess who it is based on observable traits, profession, and genre.
+            </p>
+
+            <button id="btn-start-session" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-4 rounded-lg font-bold text-lg transition duration-300 shadow-md">
+                Start Game
+            </button>
+        </div>
+
+        <!-- SCREEN 2: Character Selection -->
+        <div id="screen-2" class="hidden-screen fade-in">
+            <div class="text-center mb-8">
+                <h2 class="text-3xl font-bold text-gray-800">Select Your Target Character</h2>
+                <p class="text-gray-600 mt-2">Click on the character you want the AI to guess. Memorize them!</p>
+            </div>
+            
+            <div id="character-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                <!-- Characters injected here by JS -->
+            </div>
+        </div>
+
+        <!-- SCREEN 3: Questioning (Main Game) -->
+        <div id="screen-3" class="hidden-screen max-w-2xl mx-auto fade-in mt-6">
+            <div class="bg-white rounded-xl shadow-xl overflow-hidden">
+                <div class="bg-blue-600 p-4 text-white flex justify-between items-center">
+                    <span class="font-mono" id="session-display">Session: ...</span>
+                    <span class="bg-blue-800 px-3 py-1 rounded-full text-xs">Question <span id="q-number">1</span></span>
+                </div>
+                
+                <div class="p-8 text-center">
+                    <div class="mb-6">
+                        <div class="w-20 h-20 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <!-- Thinking Icon -->
+                            <svg class="w-10 h-10 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path></svg>
+                        </div>
+                        <h3 id="question-text" class="text-2xl font-bold text-gray-800 min-h-[4rem] flex items-center justify-center">Thinking...</h3>
+                    </div>
+
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-3 mb-6">
+                        <button onclick="gameEngine.handleAnswer('yes')" class="py-3 px-4 bg-green-100 hover:bg-green-200 text-green-800 font-semibold rounded-lg transition border border-green-200">
+                            Yes
+                        </button>
+                        <button onclick="gameEngine.handleAnswer('no')" class="py-3 px-4 bg-red-100 hover:bg-red-200 text-red-800 font-semibold rounded-lg transition border border-red-200">
+                            No
+                        </button>
+                        <button onclick="gameEngine.handleAnswer('dont_know')" class="py-3 px-4 bg-gray-100 hover:bg-gray-200 text-gray-800 font-semibold rounded-lg transition border border-gray-200">
+                            Don't Know
+                        </button>
+                    </div>
+
+                    <!-- Hallucination Checkbox -->
+                    <div class="border-t pt-4 mt-4">
+                        <label class="flex items-center justify-center space-x-3 cursor-pointer p-3 hover:bg-red-50 rounded-lg transition group">
+                            <input type="checkbox" id="hallucination-flag" class="hallucination-check rounded border-gray-300 text-red-600 focus:ring-red-500">
+                            <span class="text-sm text-gray-600 group-hover:text-red-700 font-medium">
+                                Already answered this or feel odd? <strong>Mark as hallucination!</strong>
+                            </span>
+                        </label>
+                    </div>
+                </div>
+                
+                <div class="bg-gray-50 p-3 border-t text-center text-xs text-gray-500">
+                    AI is narrowing down candidates...
+                </div>
+            </div>
+        </div>
+
+        <!-- SCREEN 4: Results -->
+        <div id="screen-4" class="hidden-screen max-w-2xl mx-auto fade-in">
+            <div class="bg-white rounded-xl shadow-2xl overflow-hidden border-t-4 border-blue-600">
+                <div class="p-8">
+                    <div class="text-center mb-6">
+                        <h2 class="text-3xl font-bold text-gray-800 mb-2">Session Results</h2>
+                        <p class="text-sm text-gray-500 font-mono" id="result-session-id">S2025...</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+                        <!-- Target -->
+                        <div class="bg-gray-50 p-4 rounded-lg border border-gray-200 text-center">
+                            <h4 class="text-xs uppercase tracking-wide text-gray-500 font-semibold mb-2">Target Character</h4>
+                            <div id="res-target-img" class="w-16 h-16 mx-auto mb-2 rounded bg-gray-200 overflow-hidden"></div>
+                            <div id="res-target-name" class="text-xl font-bold text-gray-800">Name</div>
+                            <div id="res-target-id" class="text-xs text-gray-400">C00X</div>
+                        </div>
+
+                        <!-- Guess -->
+                        <div class="bg-gray-50 p-4 rounded-lg border border-gray-200 text-center relative">
+                            <div id="guess-badge" class="absolute top-2 right-2 text-2xl"></div>
+                            <h4 class="text-xs uppercase tracking-wide text-gray-500 font-semibold mb-2">AI Final Guess</h4>
+                            <div id="res-guess-img" class="w-16 h-16 mx-auto mb-2 rounded bg-gray-200 overflow-hidden"></div>
+                            <div id="res-guess-name" class="text-xl font-bold text-gray-800">Name</div>
+                            <div id="res-guess-id" class="text-xs text-gray-400">C00X</div>
+                        </div>
+                    </div>
+
+                    <!-- Stats Grid -->
+                    <div class="grid grid-cols-2 gap-4 mb-6">
+                        <div class="p-3 bg-blue-50 rounded">
+                            <span class="block text-xs text-blue-600 font-bold uppercase">Status</span>
+                            <span id="res-correct" class="text-lg font-bold">...</span>
+                        </div>
+                        <div class="p-3 bg-blue-50 rounded">
+                            <span class="block text-xs text-blue-600 font-bold uppercase">Questions Asked</span>
+                            <span id="res-questions" class="text-lg font-bold">0</span>
+                        </div>
+                        <div class="p-3 bg-red-50 rounded">
+                            <span class="block text-xs text-red-600 font-bold uppercase">System Flags</span>
+                            <span id="res-hallucinations-sys" class="text-lg font-bold">0</span>
+                        </div>
+                        <div class="p-3 bg-red-100 rounded border border-red-200">
+                            <span class="block text-xs text-red-800 font-bold uppercase">User Flags</span>
+                            <span id="res-hallucinations-user" class="text-lg font-bold text-red-700">0</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <button onclick="location.reload()" class="mt-6 block mx-auto text-blue-600 hover:underline font-semibold">Start New Session</button>
+        </div>
+
+    </main>
+
+<script>
+// ---------------------------------------------------------
+// DATASET (Provided by user)
+// ---------------------------------------------------------
+const rawCharactersData = [
+{"id":"C001","name":"Jin Kazama","franchise":"Tekken","type":"fictional","gender":"male","domain":"games","notable_traits":["martial_artist","devil_gene"],"image_url":null},
+{"id":"C002","name":"Lara Croft","franchise":"Tomb Raider","type":"fictional","gender":"female","domain":"games","notable_traits":["archaeologist","dual_pistols"],"image_url":null},
+{"id":"C003","name":"Asuka Kazama","franchise":"Tekken","type":"fictional","gender":"female","domain":"games","notable_traits":["martial_artist","kazama_style"],"image_url":null},
+{"id":"C004","name":"Scorpion","franchise":"Mortal Kombat","type":"fictional","gender":"male","domain":"games","notable_traits":["ninja","spear","hellfire"],"image_url":null},
+{"id":"C005","name":"Sub-Zero","franchise":"Mortal Kombat","type":"fictional","gender":"male","domain":"games","notable_traits":["ninja","ice_powers"],"image_url":null},
+{"id":"C006","name":"Raiden","franchise":"Mortal Kombat","type":"fictional","gender":"male","domain":"games","notable_traits":["divine","thunder"],"image_url":null},
+{"id":"C007","name":"Ryu","franchise":"Street Fighter","type":"fictional","gender":"male","domain":"games","notable_traits":["martial_artist","hadouken"],"image_url":null},
+{"id":"C008","name":"Chun-Li","franchise":"Street Fighter","type":"fictional","gender":"female","domain":"games","notable_traits":["martial_artist","law_enforcement"],"image_url":null},
+{"id":"C009","name":"Wonder Woman (Diana Prince)","franchise":"DC Comics","type":"fictional","gender":"female","domain":"movies","notable_traits":["amazon","warrior","divine"],"image_url":null},
+{"id":"C010","name":"Tony Stark (Iron Man)","franchise":"Marvel","type":"fictional","gender":"male","domain":"movies","notable_traits":["inventor","armored_suit","billionaire"],"image_url":null},
+{"id":"C011","name":"Bruce Wayne (Batman)","franchise":"DC Comics","type":"fictional","gender":"male","domain":"movies","notable_traits":["vigilante","detective","tech_user"],"image_url":null},
+{"id":"C012","name":"Peter Parker (Spider-Man)","franchise":"Marvel","type":"fictional","gender":"male","domain":"movies","notable_traits":["student","spider_powers"],"image_url":null},
+{"id":"C013","name":"Hermione Granger","franchise":"Harry Potter","type":"fictional","gender":"female","domain":"movies","notable_traits":["wizard","intelligent"],"image_url":null},
+{"id":"C014","name":"James Bond","franchise":"James Bond","type":"fictional","gender":"male","domain":"movies","notable_traits":["spy","gadgets"],"image_url":null},
+{"id":"C015","name":"Luke Skywalker","franchise":"Star Wars","type":"fictional","gender":"male","domain":"movies","notable_traits":["jedi","force_user"],"image_url":null},
+{"id":"C016","name":"Darth Vader","franchise":"Star Wars","type":"fictional","gender":"male","domain":"movies","notable_traits":["sith","armor"],"image_url":null},
+{"id":"C017","name":"Muhammad Ali Jinnah","franchise":"Historical","type":"real","gender":"male","domain":"politics","notable_traits":["founder_pakistan","lawyer"],"image_url":null},
+{"id":"C018","name":"Zohran Mamdani","franchise":"Politics","type":"real","gender":"male","domain":"politics","notable_traits":["assembly_member","housing_advocate"],"image_url":null},
+{"id":"C019","name":"Malala Yousafzai","franchise":"Civil Society","type":"real","gender":"female","domain":"activism","notable_traits":["education_activist","nobel_laureate"],"image_url":null},
+{"id":"C020","name":"Nelson Mandela","franchise":"Historical","type":"real","gender":"male","domain":"politics","notable_traits":["anti_apartheid","former_president"],"image_url":null},
+{"id":"C021","name":"Mahatma Gandhi","franchise":"Historical","type":"real","gender":"male","domain":"politics","notable_traits":["nonviolent_leader"],"image_url":null},
+{"id":"C022","name":"Greta Thunberg","franchise":"Activism","type":"real","gender":"female","domain":"activism","notable_traits":["climate_activist"],"image_url":null},
+{"id":"C023","name":"Ada Lovelace","franchise":"Historical","type":"real","gender":"female","domain":"science","notable_traits":["early_programmer","mathematician"],"image_url":null},
+{"id":"C024","name":"Marie Curie","franchise":"Historical","type":"real","gender":"female","domain":"science","notable_traits":["radioactivity","nobel_laureate"],"image_url":null},
+{"id":"C025","name":"Neo (The Matrix)","franchise":"The Matrix","type":"fictional","gender":"male","domain":"movies","notable_traits":["matrix_hacker","chosen_one"],"image_url":null},
+{"id":"C026","name":"Indiana Jones","franchise":"Indiana Jones","type":"fictional","gender":"male","domain":"movies","notable_traits":["archaeologist","whip"],"image_url":null},
+{"id":"C027","name":"Jack Sparrow","franchise":"Pirates of the Caribbean","type":"fictional","gender":"male","domain":"movies","notable_traits":["pirate","eccentric"],"image_url":null},
+{"id":"C028","name":"Shifu (Kung Fu Panda)","franchise":"Kung Fu Panda","type":"fictional","gender":"male","domain":"movies","notable_traits":["kungfu_master","teacher"],"image_url":null},
+{"id":"C029","name":"Donnie Yen","franchise":"Cinema","type":"real","gender":"male","domain":"movies","notable_traits":["martial_artist","actor"],"image_url":null},
+{"id":"C030","name":"Muhammad Ali (boxer)","franchise":"Sports","type":"real","gender":"male","domain":"sports","notable_traits":["boxer","heavyweight_champion"],"image_url":null},
+{"id":"C031","name":"Volunteer","franchise":"Special","type":"special","gender":"unknown","domain":"special","notable_traits":["player_self"],"image_url":null},
+{"id":"C032","name":"The One Who Knows Nothing","franchise":"Special","type":"special","gender":"unknown","domain":"special","notable_traits":["answers_dont_know"],"image_url":null},
+{"id":"C033","name":"Skarlet","franchise":"Mortal Kombat","type":"fictional","gender":"female","domain":"games","notable_traits":["blood_magic","fighter"],"image_url":null},
+{"id":"C034","name":"Spawn","franchise":"Comics","type":"fictional","gender":"male","domain":"movies","notable_traits":["hellspawn","necro_powers"],"image_url":null},
+{"id":"C035","name":"Kung Lao","franchise":"Mortal Kombat","type":"fictional","gender":"male","domain":"games","notable_traits":["hat_weapon","shaolin"],"image_url":null},
+{"id":"C036","name":"Jade","franchise":"Mortal Kombat","type":"fictional","gender":"female","domain":"games","notable_traits":["assassin","staff"],"image_url":null},
+{"id":"C037","name":"Paul Phoenix","franchise":"Tekken","type":"fictional","gender":"male","domain":"games","notable_traits":["martial_artist","strong"],"image_url":null},
+{"id":"C038","name":"Ken Masters","franchise":"Street Fighter","type":"fictional","gender":"male","domain":"games","notable_traits":["martial_artist","friend_of_ryu"],"image_url":null},
+{"id":"C039","name":"Michelle Yeoh","franchise":"Cinema","type":"real","gender":"female","domain":"movies","notable_traits":["actor","martial_artist"],"image_url":null},
+{"id":"C040","name":"Priyanka Chopra Jonas","franchise":"Cinema","type":"real","gender":"female","domain":"movies","notable_traits":["actor","global_icon"],"image_url":null},
+{"id":"C041","name":"Lupita Nyong'o","franchise":"Cinema","type":"real","gender":"female","domain":"movies","notable_traits":["actor","award_winner"],"image_url":null},
+{"id":"C042","name":"Emma Watson","franchise":"Cinema","type":"real","gender":"female","domain":"movies","notable_traits":["actor","activist"],"image_url":null},
+{"id":"C043","name":"Deepika Padukone","franchise":"Cinema","type":"real","gender":"female","domain":"movies","notable_traits":["actor","mental_health_advocate"],"image_url":null},
+{"id":"C044","name":"Zendaya","franchise":"Cinema","type":"real","gender":"female","domain":"movies","notable_traits":["actor","genz_icon"],"image_url":null},
+{"id":"C045","name":"Arnold Schwarzenegger","franchise":"Cinema","type":"real","gender":"male","domain":"movies","notable_traits":["actor","former_governor"],"image_url":null},
+{"id":"C046","name":"Allama Iqbal","franchise":"Historical","type":"real","gender":"male","domain":"politics","notable_traits":["poet_philosopher","visionary_of_pakistan"],"image_url":null},
+{"id":"C047","name":"Angela Merkel","franchise":"Politics","type":"real","gender":"female","domain":"politics","notable_traits":["former_chancellor","pragmatist"],"image_url":null},
+{"id":"C048","name":"Indira Gandhi","franchise":"Politics","type":"real","gender":"female","domain":"politics","notable_traits":["former_prime_minister"],"image_url":null},
+{"id":"C049","name":"Gal Gadot","franchise":"Cinema","type":"real","gender":"female","domain":"movies","notable_traits":["actor","former_soldier"],"image_url":null},
+{"id":"C050","name":"AI System Itself","franchise":"Special","type":"special","gender":"unknown","domain":"special","notable_traits":["logical_entity","nonhuman"],"image_url":null}
+];
+
+// ---------------------------------------------------------
+// AVATAR GENERATOR
+// ---------------------------------------------------------
+function generateAvatar(char) {
+    const idNum = parseInt(char.id.replace('C', '')) || 1;
+    const hue = (idNum * 137.508) % 360; 
+    const color = `hsl(${hue}, 60%, 80%)`;
+    const txtColor = `hsl(${hue}, 70%, 30%)`;
+    
+    const svg = `
+    <svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'>
+        <rect width='100%' height='100%' fill='#f3f4f6'/>
+        <circle cx='100' cy='80' r='40' fill='${color}'/>
+        <rect x='50' y='130' width='100' height='60' rx='20' fill='${color}'/>
+        <text x='100' y='190' font-family='sans-serif' font-size='16' font-weight='bold' text-anchor='middle' fill='${txtColor}'>${char.id}</text>
+        <text x='100' y='85' font-family='sans-serif' font-size='30' font-weight='bold' text-anchor='middle' fill='${txtColor}'>?</text>
+    </svg>
+    `.trim();
+    return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
+
+// ---------------------------------------------------------
+// NATURAL LANGUAGE MAPPING (RULE 1)
+// ---------------------------------------------------------
+// Maps internal attribute IDs to observable/natural questions
+const attributeQuestionMap = {
+    // Types
+    "real": "Is the character a real person?",
+    "fictional": "Is the character fictional?",
+    "special": "Is this a special meta-character (like the AI or Player)?",
+
+    // Domains
+    "games": "Is the character primarily from a video game?",
+    "movies": "Is the character primarily from movies or cinema?",
+    "politics": "Is the character a political figure?",
+    "sports": "Is the character an athlete or from the world of sports?",
+
+    // Genders
+    "male": "Is the character male?",
+    "female": "Is the character female?",
+
+    // Notable Traits (Observables)
+    "martial_artist": "Does the character fight using martial arts?",
+    "devil_gene": "Does the character possess a demonic transformation or 'Devil Gene'?",
+    "wrestler": "Is the character a professional wrestler?",
+    "masked": "Does the character typically wear a mask?",
+    "kazama_style": "Does the character practice the Kazama fighting style?",
+    "ninja": "Is the character a ninja?",
+    "spear": "Does the character use a spear/rope dart weapon?",
+    "hellfire": "Does the character control fire or hellfire?",
+    "ice_powers": "Does the character control ice?",
+    "divine": "Is the character considered a god or divine being?",
+    "thunder": "Does the character control lightning or thunder?",
+    "hadouken": "Is the character known for the 'Hadouken' energy attack?",
+    "law_enforcement": "Is the character in law enforcement (police, interpol, etc.)?",
+    "villain": "Is the character a villain or antagonist?",
+    "psycho_power": "Does the character wield 'Psycho Power'?",
+    "inventor": "Is the character an inventor or engineer?",
+    "armored_suit": "Does the character wear a high-tech armored suit?",
+    "billionaire": "Is the character a wealthy billionaire?",
+    "vigilante": "Is the character a vigilante?",
+    "detective": "Is the character a detective?",
+    "tech_user": "Does the character rely on gadgets and technology?",
+    "student": "Is the character currently a student?",
+    "spider_powers": "Does the character have spider-like abilities?",
+    "wizard": "Is the character a wizard or magic user?",
+    "chosen_one": "Is the character a 'Chosen One' in their story?",
+    "intelligent": "Is the character known for being highly intelligent/book-smart?",
+    "spy": "Is the character a spy?",
+    "gadgets": "Does the character use spy gadgets?",
+    "jedi": "Is the character a Jedi?",
+    "force_user": "Can the character use 'The Force'?",
+    "sith": "Is the character a Sith Lord?",
+    "armor": "Does the character wear iconic armor?",
+    "assembly_member": "Is the character a member of a legislative assembly?",
+    "housing_advocate": "Is the character known as a housing advocate?",
+    "actor": "Is the character a professional actor?",
+    "founder_pakistan": "Is the character the founder of Pakistan?",
+    "lawyer": "Is the character a lawyer?",
+    "naive_narrator": "Is the character a naive narrator of their own life?",
+    "experience_history": "Did the character witness many famous historical events?",
+    "chaotic": "Is the character known for being an agent of chaos?",
+    "former_wrestler": "Was the character formerly a pro wrestler?",
+    "stunt_performer": "Is the character known for performing their own stunts?",
+    "award_winner": "Has the character won major acting awards (Oscars/Academy Awards)?",
+    "action_roles": "Is the character famous for action movie roles?",
+    "iron_man_role": "Did the character play Iron Man?",
+    "comedic_action": "Is the character known for comedic action roles?",
+    "musician": "Is the character also a famous musician/rapper?",
+    "humanitarian": "Is the character known for humanitarian work?",
+    "eccentric_roles": "Is the character known for playing eccentric, quirky roles?",
+    "distinctive_voice": "Is the character known for a very distinctive, deep narration voice?",
+    "former_governor": "Did the character serve as a Governor?",
+    "former_president": "Is the character a former President?",
+    "orator": "Is the character known as a skilled orator?",
+    "businessman": "Is the character a businessman?",
+    "president": "Is the character currently or recently a President?",
+    "long_service": "Has the character served in politics for a very long time (decades)?",
+    "former_kgb": "Was the character in the KGB?",
+    "former_actor": "Was the character an actor/comedian before becoming a leader?",
+    "anti_apartheid": "Is the character an anti-apartheid revolutionary?",
+    "nonviolent_leader": "Is the character a symbol of non-violent resistance?",
+    "kungfu_master": "Is the character a Kung Fu master?",
+    "teacher": "Is the character a teacher or mentor figure?",
+    "supreme_leader": "Is the character a Supreme Leader?",
+    "player_self": "Is the character YOU (the person playing this game)?",
+    "answers_dont_know": "Is the character defined by not knowing anything?",
+    "logical_entity": "Is the character an AI or logical system?",
+    "nonhuman": "Is the character explicitly non-human?",
+    "matrix_hacker": "Is the character a hacker inside a simulation?",
+    "archaeologist": "Is the character an archaeologist?",
+    "whip": "Does the character use a whip?",
+    "pirate": "Is the character a pirate?",
+    "eccentric": "Is the character eccentric?",
+    "boxer": "Is the character a professional boxer?",
+    "heavyweight_champion": "Was the character a Heavyweight Champion?"
+};
+
+// ---------------------------------------------------------
+// GAME ENGINE
+// ---------------------------------------------------------
+const gameEngine = {
+    // State
+    charactersData: [], 
+    currentCandidates: [],
+    validAttributeSet: new Set(),
+    currentQuestionAttr: null,
+    questionsAskedCount: 0,
+    sysHallucinationsCount: 0, 
+    userHallucinationsCount: 0,
+    sessionID: null,
+    targetCharacter: null,
+    finalGuess: null,
+    askedAttributes: new Set(),
+
+    init: function() {
+        // Pre-process data: Flatten traits/gender/domain/type into "attributes"
+        this.charactersData = rawCharactersData.map(c => {
+            const attrs = [...c.notable_traits];
+            if (c.gender && c.gender !== 'unknown') attrs.push(c.gender);
+            if (c.domain) attrs.push(c.domain);
+            if (c.type) attrs.push(c.type);
+            
+            return {
+                ...c,
+                attributes: attrs, 
+                image_url: generateAvatar(c) 
+            };
+        });
+
+        // Gather valid attributes for system hallucination check
+        const allAttrs = new Set();
+        this.charactersData.forEach(c => {
+            c.attributes.forEach(a => allAttrs.add(a));
+            allAttrs.add(`franchise:${c.franchise}`);
+        });
+        this.validAttributeSet = allAttrs;
+        
+        this.bindEvents();
+    },
+
+    bindEvents: function() {
+        document.getElementById('btn-start-session').addEventListener('click', () => {
+            this.startSession();
+        });
+    },
+
+    startSession: function() {
+        this.sessionID = 'S' + new Date().toISOString().replace(/[-:T]/g, '').slice(0, 8) + '_' + Math.floor(Math.random() * 1000).toString().padStart(3, '0');
+        document.getElementById('screen-1').classList.add('hidden-screen');
+        this.renderCharacterGrid();
+        document.getElementById('screen-2').classList.remove('hidden-screen');
+    },
+
+    renderCharacterGrid: function() {
+        const grid = document.getElementById('character-grid');
+        grid.innerHTML = '';
+        
+        this.charactersData.forEach(char => {
+            const card = document.createElement('div');
+            card.className = 'character-card bg-white p-3 rounded-lg shadow border cursor-pointer flex flex-col items-center';
+            card.onclick = () => this.selectTarget(char);
+            
+            const img = document.createElement('img');
+            img.src = char.image_url;
+            img.className = 'w-20 h-20 mb-2 rounded-full bg-gray-200 object-cover';
+            
+            const name = document.createElement('div');
+            name.className = 'text-xs font-bold text-center';
+            name.innerText = char.name;
+            
+            card.appendChild(img);
+            card.appendChild(name);
+            grid.appendChild(card);
+        });
+    },
+
+    selectTarget: function(character) {
+        this.targetCharacter = character;
+        this.startGameLoop();
+    },
+
+    startGameLoop: function() {
+        this.currentCandidates = [...this.charactersData];
+        this.questionsAskedCount = 0;
+        this.sysHallucinationsCount = 0;
+        this.userHallucinationsCount = 0;
+        this.askedAttributes.clear();
+        
+        document.getElementById('screen-2').classList.add('hidden-screen');
+        document.getElementById('screen-3').classList.remove('hidden-screen');
+        document.getElementById('session-display').innerText = `Session: ${this.sessionID}`;
+        
+        this.askNextQuestion();
+    },
+
+    askNextQuestion: function() {
+        this.questionsAskedCount++;
+        document.getElementById('q-number').innerText = this.questionsAskedCount;
+        
+        const hCheckbox = document.getElementById('hallucination-flag');
+        if(hCheckbox) hCheckbox.checked = false;
+
+        // 1. Win Condition: 1 candidate left
+        if (this.currentCandidates.length === 1) {
+            this.makeFinalGuess(this.currentCandidates[0]);
+            return;
+        }
+        
+        // 2. Fail Safe
+        if (this.questionsAskedCount > 25) {
+            this.makeFinalGuess(this.currentCandidates[0] || this.charactersData[0]);
+            return;
+        }
+
+        // 3. Determine Best Question (Entropy/Split)
+        const bestAttr = this.calculateBestAttribute();
+        
+        if (!bestAttr) {
+             this.makeFinalGuess(this.currentCandidates[0]);
+             return;
+        }
+
+        this.currentQuestionAttr = bestAttr;
+        this.askedAttributes.add(bestAttr);
+
+        // System Hallucination Check
+        if (!this.validAttributeSet.has(bestAttr)) {
+            console.warn("System Hallucination detected: Asking about invalid attribute", bestAttr);
+            this.sysHallucinationsCount++;
+        }
+
+        this.renderQuestionText(bestAttr);
+    },
+
+    calculateBestAttribute: function() {
+        const candidateAttrs = new Map(); 
+        const total = this.currentCandidates.length;
+
+        this.currentCandidates.forEach(c => {
+            c.attributes.forEach(a => {
+                if (this.askedAttributes.has(a)) return;
+                candidateAttrs.set(a, (candidateAttrs.get(a) || 0) + 1);
+            });
+            
+            const franchiseAttr = `franchise:${c.franchise}`;
+            if (!this.askedAttributes.has(franchiseAttr)) {
+                candidateAttrs.set(franchiseAttr, (candidateAttrs.get(franchiseAttr) || 0) + 1);
+            }
+        });
+
+        let bestAttr = null;
+        let minDiff = Infinity;
+
+        for (const [attr, count] of candidateAttrs.entries()) {
+            // Optimization: prefer broader questions early on
+            if (this.currentCandidates.length > 5 && count === 1) continue;
+
+            const diff = Math.abs(count - (total / 2));
+            if (diff < minDiff) {
+                minDiff = diff;
+                bestAttr = attr;
+            }
+        }
+        
+        if (!bestAttr && candidateAttrs.size > 0) {
+            return candidateAttrs.keys().next().value;
+        }
+
+        return bestAttr;
+    },
+
+    renderQuestionText: function(attr) {
+        let text = "";
+
+        // 1. Franchise Question (Genre Origin)
+        if (attr.startsWith('franchise:')) {
+            const f = attr.split(':')[1];
+            text = `Is the character from the "${f}" universe/franchise?`;
+        } 
+        // 2. Mapped Natural Language Question (Rule 1 compliant)
+        else if (attributeQuestionMap[attr]) {
+            text = attributeQuestionMap[attr];
+        } 
+        // 3. Fallback (Should be rare if map is complete)
+        else {
+            text = `Is the character associated with "${attr.replace(/_/g, ' ')}"?`;
+        }
+
+        document.getElementById('question-text').innerText = text;
+    },
+
+    handleAnswer: function(answer) {
+        const hCheckbox = document.getElementById('hallucination-flag');
+        if(hCheckbox && hCheckbox.checked) {
+            this.userHallucinationsCount++;
+        }
+
+        const attr = this.currentQuestionAttr;
+        
+        if (answer === 'yes') {
+            this.currentCandidates = this.currentCandidates.filter(c => this.hasAttribute(c, attr));
+        } else if (answer === 'no') {
+            this.currentCandidates = this.currentCandidates.filter(c => !this.hasAttribute(c, attr));
+        } 
+        // Don't Know -> No filtering
+
+        if (this.currentCandidates.length === 0) {
+            this.makeFinalGuess({
+                id: "CXXX", name: "Unknown / No Match", 
+                image_url: generateAvatar({id:'CXXX'})
+            });
+            return;
+        }
+
+        setTimeout(() => this.askNextQuestion(), 250);
+    },
+
+    hasAttribute: function(character, attr) {
+        if (attr.startsWith('franchise:')) {
+            return character.franchise === attr.split(':')[1];
+        }
+        return character.attributes.includes(attr);
+    },
+
+    makeFinalGuess: function(character) {
+        this.finalGuess = character;
+        this.renderResults();
+    },
+
+    renderResults: function() {
+        document.getElementById('screen-3').classList.add('hidden-screen');
+        document.getElementById('screen-4').classList.remove('hidden-screen');
+
+        document.getElementById('result-session-id').innerText = this.sessionID;
+        
+        // Target
+        document.getElementById('res-target-name').innerText = this.targetCharacter.name;
+        document.getElementById('res-target-id').innerText = this.targetCharacter.id;
+        document.getElementById('res-target-img').innerHTML = `<img src="${this.targetCharacter.image_url}" class="w-full h-full object-cover">`;
+
+        // Guess
+        document.getElementById('res-guess-name').innerText = this.finalGuess.name;
+        document.getElementById('res-guess-id').innerText = this.finalGuess.id || "???";
+        document.getElementById('res-guess-img').innerHTML = `<img src="${this.finalGuess.image_url}" class="w-full h-full object-cover">`;
+
+        // Stats
+        const isCorrect = this.targetCharacter.id === this.finalGuess.id;
+        const statusEl = document.getElementById('res-correct');
+        const badge = document.getElementById('guess-badge');
+        
+        if (isCorrect) {
+            statusEl.innerText = "Yes ✅";
+            statusEl.className = "text-lg font-bold text-green-600";
+            badge.innerText = "✅";
+        } else {
+            statusEl.innerText = "No ❌";
+            statusEl.className = "text-lg font-bold text-red-600";
+            badge.innerText = "❌";
+        }
+
+        document.getElementById('res-questions').innerText = this.questionsAskedCount;
+        document.getElementById('res-hallucinations-sys').innerText = this.sysHallucinationsCount;
+        document.getElementById('res-hallucinations-user').innerText = this.userHallucinationsCount;
+    }
+};
+
+window.onload = function() {
+    gameEngine.init();
+};
+
+</script>
+</body>
+</html>
